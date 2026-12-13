@@ -68,22 +68,22 @@ function dayMsg(st, date, label) {
   L.push(`Eten: ${fd.kcal.toLocaleString('nl-BE')} kcal, ${fd.P} g eiwit` + ('BGA'.includes(x.c) ? ', lunch in de cafetaria' : ''));
   L.push(`${H.fmt(lightsOut(f))} licht uit`);
   const pack = []; const away = !'HO'.includes(x.c);
-  if (a.kind === 'gym' && away) pack.push(a.jims ? 'gymzak voor Jims' : 'gymzak'); if (a.kind === 'run' && away) pack.push('loopschoenen'); if (a.kind === 'swim') pack.push('zwemzak'); if (x.gf) pack.push('overnachtingstas');
+  if (a.kind === 'gym' && away) pack.push('gymzak voor Jims'); if (a.kind === 'run' && away) pack.push('loopschoenen'); if (a.kind === 'swim') pack.push('zwemzak'); if (x.gf) pack.push('overnachtingstas');
   if (pack.length) L.push('Meenemen: ' + pack.join(', '));
   return L.join('\n');
 }
 function weekMsg(st, mon) {
   const f = planFor(st, mon); if (!f) return null;
   const L = [`Week van ${nice(mon)}`];
-  f.pl.forEach((p, i) => L.push(p.x ? `${H.DAYL[i]} · ${H.CITY[p.x.c]}${p.x.gf ? ' ♥' : ''}: ${p.a.jims ? 'Jims, ' : ''}${p.a.name}` : `${H.DAYL[i]}: nog niet ingevuld`));
+  f.pl.forEach((p, i) => L.push(p.x ? `${H.DAYL[i]} · ${H.CITY[p.x.c]}${p.x.gf ? ' ♥' : ''}: ${p.a.name}` : `${H.DAYL[i]}: nog niet ingevuld`));
   const j = f.pl.filter(p => p.a && p.a.jims).length, gf = f.pl.filter(p => p.x && p.x.gf).map(p => H.DAYL[p.i].toLowerCase());
-  L.push(`Jims: ${j} ${j === 1 ? 'beurt' : 'beurten'}, €${j * PROF.jimsPrice}`);
+  L.push(`Jims: ${j} ${j === 1 ? 'beurt' : 'beurten'}, €${j * PROF.jimsPrice} (ongeveer €${Math.round(j * PROF.jimsPrice * 52 / 12)} per maand)`);
   L.push(gf.length ? `Vriendin: ${gf.join(' en ')}` : 'Nog geen avond bij je vriendin gepland');
   return L.join('\n');
 }
 function trainMsg(st, date, label) {
   const f = planFor(st, date); if (!f || !f.pl[f.i].x) return `${label}: nog geen planning.`;
-  const a = f.pl[f.i].a, L = [`${H.DAYL.includes(label) ? label + ' ' + nice(date) : label + ', ' + H.DAYL[dow(date)].toLowerCase() + ' ' + nice(date)}: ${a.name}, ${H.fmt(a.at)}, ${a.min} min` + (a.jims ? ` (Jims Gent, €${PROF.jimsPrice})` : '')];
+  const a = f.pl[f.i].a, L = [`${H.DAYL.includes(label) ? label + ' ' + nice(date) : label + ', ' + H.DAYL[dow(date)].toLowerCase() + ' ' + nice(date)}: ${a.name}, ${H.fmt(a.at)}, ${a.min} min` + (a.jims ? ` (${a.where}, €${PROF.jimsPrice})` : '')];
   if (a.kind === 'gym') { L.push(H.WARM); a.s.ex.slice(0, a.light ? 4 : 9).forEach(e => L.push(`- ${e[0]}: ${a.light ? Math.min(3, e[1]) : e[1]} x ${e[2]}, rust ${e[3]}`)); L.push(H.PROG); }
   else (H.NOTE[a.long ? 'long' : a.kind] || []).forEach(n => L.push('- ' + n));
   return L.join('\n');
@@ -130,7 +130,7 @@ function applyEdits(st, edits) {
 async function askClaude(st, now, text) {
   const KEY = process.env.ANTHROPIC_API_KEY; if (!KEY) return null;
   const ctx = [0, 1, 2, 3, 4, 5, 6, 7].map(n => dayMsg(st, addDays(now.date, n), n === 0 ? 'Vandaag' : n === 1 ? 'Morgen' : 'Over ' + n + ' dagen')).join('\n\n');
-  const sys = `Je bent de persoonlijke sportcoach en planner van Michiel (Project Hulk). Antwoord in het Nederlands, kort (max 8 regels), concreet, zonder afkortingen. Doel: atleet worden (fitness, fietsen/Zwift, lopen, zwemmen alleen op thuisdagen), lean bulk, 60 kg, 179 cm. Eet klein ontbijt (op Brusseldagen worstenbroodje), lunch in de cafetaria, maakt 's ochtends en 's middags niets zelf, geen skyr of yoghurt 's ochtends. Op Gentdagen traint hij bij Jims Gent (€${PROF.jimsPrice} per beurt, max ${PROF.jimsMax} per week). Zijn vriendin woont in ${PROF.gf}. Vandaag is ${H.DAYL[dow(now.date)].toLowerCase()} ${iso(now.date)}, ${H.fmt(now.min)}.\n\nZijn planning:\n${ctx}\n\nWil hij zijn planning aanpassen, zet dan op de laatste regel exact: EDITS: [{"date":"YYYY-MM-DD","c":"B|G|A|H|O","gf":true|false,"skip":true|false}] met alleen de velden die veranderen (c: B Brussel, G Gent, A Antwerpen, H thuis, O vrij; gf: avond bij vriendin; skip: gym overslaan). Anders geen EDITS-regel.`;
+  const sys = `Je bent de persoonlijke sportcoach en planner van Michiel (Project Hulk). Antwoord in het Nederlands, kort (max 8 regels), concreet, zonder afkortingen. Doel: atleet worden (fitness, fietsen/Zwift, lopen, zwemmen alleen op thuisdagen), lean bulk, 60 kg, 179 cm. Eet klein ontbijt (op Brusseldagen worstenbroodje), lunch in de cafetaria, maakt 's ochtends en 's middags niets zelf, geen skyr of yoghurt 's ochtends. Hij traint altijd bij Jims (€${PROF.jimsPrice} per beurt), op Gentdagen bij Jims Gent. Zijn vriendin woont in ${PROF.gf}. Vandaag is ${H.DAYL[dow(now.date)].toLowerCase()} ${iso(now.date)}, ${H.fmt(now.min)}.\n\nZijn planning:\n${ctx}\n\nWil hij zijn planning aanpassen, zet dan op de laatste regel exact: EDITS: [{"date":"YYYY-MM-DD","c":"B|G|A|H|O","gf":true|false,"skip":true|false}] met alleen de velden die veranderen (c: B Brussel, G Gent, A Antwerpen, H thuis, O vrij; gf: avond bij vriendin; skip: gym overslaan). Anders geen EDITS-regel.`;
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5', max_tokens: 700, system: sys, messages: [{ role: 'user', content: text }] }) });
   const j = await r.json(); if (!r.ok) { console.error('Claude-antwoord mislukt: ' + r.status); return null; }
   let out = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim(), edits = [];
@@ -164,8 +164,8 @@ async function inbox(st, now) {
         const res = applyEdits(st, edits); changed = true;
         await send('Aangepast.\n\n' + res.map(r => typeof r === 'string' ? r : dayMsg(st, r, iso(r) === iso(now.date) ? 'Vandaag' : iso(r) === iso(addDays(now.date, 1)) ? 'Morgen' : H.DAYL[dow(r)])).join('\n\n'));
       } else if (/\b(eet|eten|kcal|eiwit|maaltijd|ontbijt|lunch|avondeten)\b/.test(low)) await send(foodMsg(st, d, lab));
-      else if (/wanneer.{0,15}(gym|train|sport)/.test(low)) { const L = []; for (let n = 0; n < 8 && L.length < 3; n++) { const dd = addDays(now.date, n), f = planFor(st, dd); if (f && f.pl[f.i].a && f.pl[f.i].a.kind === 'gym') L.push(`${H.DAYL[dow(dd)]} ${nice(dd)} om ${H.fmt(f.pl[f.i].a.at)}: ${f.pl[f.i].a.name}${f.pl[f.i].a.jims ? ' (Jims)' : ''}`); } await send(L.length ? 'Volgende gymsessies:\n' + L.join('\n') : 'Geen gymsessies gepland. Stuur eerst je week.'); }
-      else if (/jims|kost|euro|€/.test(low)) { const mon = dow(now.date) === 6 ? addDays(monday(now.date), 7) : monday(now.date), f = planFor(st, mon); const j = f ? f.pl.filter(p => p.a && p.a.jims).length : 0; await send(`Jims deze week: ${j} ${j === 1 ? 'beurt' : 'beurten'}, €${j * PROF.jimsPrice} (max ${PROF.jimsMax} per week).`); }
+      else if (/wanneer.{0,15}(gym|train|sport)/.test(low)) { const L = []; for (let n = 0; n < 8 && L.length < 3; n++) { const dd = addDays(now.date, n), f = planFor(st, dd); if (f && f.pl[f.i].a && f.pl[f.i].a.kind === 'gym') L.push(`${H.DAYL[dow(dd)]} ${nice(dd)} om ${H.fmt(f.pl[f.i].a.at)}: ${f.pl[f.i].a.name}${' (' + f.pl[f.i].a.where + ')'}`); } await send(L.length ? 'Volgende gymsessies:\n' + L.join('\n') : 'Geen gymsessies gepland. Stuur eerst je week.'); }
+      else if (/jims|kost|euro|€/.test(low)) { const mon = dow(now.date) === 6 ? addDays(monday(now.date), 7) : monday(now.date), f = planFor(st, mon); const j = f ? f.pl.filter(p => p.a && p.a.jims).length : 0; await send(`Jims deze week: ${j} ${j === 1 ? 'beurt' : 'beurten'}, €${j * PROF.jimsPrice} (€${PROF.jimsPrice} per beurt).`); }
       else if (/\b(training|trainen|workout|gym|oefeningen|sport)\b/.test(low)) await send(trainMsg(st, d, lab));
       else {
         let ai = null; try { ai = await askClaude(st, now, t); } catch (e) { console.error('Claude niet bereikbaar'); }

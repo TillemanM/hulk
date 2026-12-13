@@ -20,27 +20,27 @@ const NOTE={run:['5 minuten wandelen en rustig inlopen','Rustig duurtempo: je ka
  intv:['10 minuten inrijden, rustig opbouwend','4 keer 8 minuten stevig: zwaar maar vol te houden, praten lukt nog in korte zinnen','Telkens 4 minuten heel rustig tussen de blokken','10 minuten uitrijden'],
  z2:['Rustig duurtempo: je kan nog praten, ademhaling door je neus lukt bijna','Trapfrequentie rond 85 tot 95 omwentelingen per minuut','Drinken: een bidon per uur'],
  long:['Eerste 20 minuten rustig','3 keer 10 minuten iets steviger, telkens 5 minuten rustig','Rest van de rit rustig duurtempo','Eet onderweg: een banaan of reep na 45 minuten']};
-const DEF={kg:60,cm:179,age:30,sleep:8,gyms:4,rot:0,gf:'Gent',kadj:0,jimsMax:2,jimsPrice:12};
+const DEF={kg:60,cm:179,age:30,sleep:8,gyms:4,rot:0,gf:'Gent',kadj:0,jimsPrice:12};
 function emptyWeek(){return{days:Array.from({length:7},()=>({c:'?',gf:false,rec:'',st:''}))}}
 function norm(w){const e=emptyWeek();(w&&w.days||[]).slice(0,7).forEach((d,i)=>{e.days[i]={c:'BGAHO'.includes(d.c)?d.c:'?',gf:!!d.gf,rec:'gyr'.includes(d.rec||'x')?d.rec:'',st:['done','skip','edone'].includes(d.st)?d.st:''}});if(w&&w.rot!=null)e.rot=+w.rot;return e}
 function HulkPlanner(S){
 function base(d){
   if(!d||d.c==='?')return null;
   const c=d.c,gf=d.gf,r={c,gf};
-  if(c==='B'){r.wake=T(6);r.work=[T(6,20),gf?T(19,15):T(19,30)];r.gym=gf?null:{at:T(19,45),min:45,light:1,where:'Gym, kort en licht'};if(gf)r.gfFrom=T(19,15)}
-  if(c==='G'||c==='A'){r.wake=T(7);r.work=[T(7,30),gf?T(17,30):T(18,30)];r.gym=c==='G'?{at:T(17,45),min:gf?60:75,where:'Jims Gent',jims:1}:gf?{at:T(17,45),min:60,where:'Gym in Antwerpen'}:{at:T(18,45),min:75,where:'Gym'};if(gf)r.gfFrom=c==='G'?T(19):T(19,45)}
-  if(c==='H'){r.wake=T(7);r.work=[T(8,30),T(17)];r.home=1;r.gym=gf?{at:T(17,15),min:60,where:'Gym'}:{at:T(17,30),min:75,where:'Gym'};if(gf)r.gfFrom=T(19,30)}
-  if(c==='O'){r.wake=T(8,30);r.gym={at:T(10,30),min:90,where:'Gym'};if(gf)r.gfFrom=T(18)}
+  if(c==='B'){r.wake=T(6);r.work=[T(6,20),gf?T(19,15):T(19,30)];r.gym=gf?null:{at:T(19,45),min:45,light:1,where:'Jims, kort en licht',jims:1};if(gf)r.gfFrom=T(19,15)}
+  if(c==='G'||c==='A'){r.wake=T(7);r.work=[T(7,30),gf?T(17,30):T(18,30)];r.gym=c==='G'?{at:T(17,45),min:gf?60:75,where:'Jims Gent',jims:1}:gf?{at:T(17,45),min:60,where:'Jims Antwerpen',jims:1}:{at:T(18,45),min:75,where:'Jims',jims:1};if(gf)r.gfFrom=c==='G'?T(19):T(19,45)}
+  if(c==='H'){r.wake=T(7);r.work=[T(8,30),T(17)];r.home=1;r.gym=gf?{at:T(17,15),min:60,where:'Jims',jims:1}:{at:T(17,30),min:75,where:'Jims',jims:1};if(gf)r.gfFrom=T(19,30)}
+  if(c==='O'){r.wake=T(8,30);r.gym={at:T(10,30),min:90,where:'Jims',jims:1};if(gf)r.gfFrom=T(18)}
   return r}
 
 function plan(){
   const b=S.week.days.map(base);
-  const sc=b.map((x,i)=>{const st=S.week.days[i].st;if(!x||!x.gym)return null;if(st!=='done'&&(st==='skip'||S.week.days[i].rec==='r'))return null;let s=x.gym.min;if(x.c==='B')s-=20;if(x.gym.jims)s-=8;const nx=b[i+1];if(nx&&nx.wake<=T(6))s-=5;return s});
+  const sc=b.map((x,i)=>{const st=S.week.days[i].st;if(!x||!x.gym)return null;if(st!=='done'&&(st==='skip'||S.week.days[i].rec==='r'))return null;let s=x.gym.min;if(x.c==='B')s-=20;const nx=b[i+1];if(nx&&nx.wake<=T(6))s-=5;return s});
   const avail=sc.filter(v=>v!=null).length;let best=0,F=0;S.week.days.forEach((d,i)=>{if(d.st==='done'&&sc[i]!=null)F|=1<<i});
   for(let n=Math.max(Math.min(+S.prof.gyms,avail),[...F.toString(2)].filter(c=>c==='1').length);n>0&&!best;n--){let bs=-1e9;
     for(let m=1;m<128;m++){let cnt=0,s=0,ok=true;
       for(let i=0;i<7;i++)if(m>>i&1){if(sc[i]==null){ok=false;break}cnt++;s+=sc[i]}
-      if(!ok||cnt!==n||(m&F)!==F)continue;let jc=0;for(let i=0;i<7;i++)if((m>>i&1)&&b[i].gym.jims&&!(F>>i&1))jc++;if(jc>+S.prof.jimsMax)continue;
+      if(!ok||cnt!==n||(m&F)!==F)continue;
       for(let i=0;i<6;i++)if((m>>i&1)&&(m>>(i+1)&1)){s-=20;if(i<5&&(m>>(i+2)&1))ok=false}
       if(ok&&s>bs){bs=s;best=m}}}
   let k=S.week.rot!=null?S.week.rot:+S.prof.rot,swim=0,intv=0,run=0;
@@ -48,7 +48,7 @@ function plan(){
   return b.map((x,i)=>{
     const d=S.week.days[i];if(!x)return{x:null,d,i};
     let a;
-    if(best>>i&1){a={kind:'gym',s:SESS[k++%4],at:x.gym.at,min:x.gym.min,light:x.gym.light,where:x.gym.where,jims:x.gym.jims};if(a.jims&&!x.gf)a.homeAt=a.at+a.min+45}
+    if(best>>i&1){a={kind:'gym',s:SESS[k++%4],at:x.gym.at,min:x.gym.min,light:x.gym.light,where:x.gym.where,jims:x.gym.jims};if(x.c==='G'&&!x.gf)a.homeAt=a.at+a.min+45}
     else if(d.rec==='r')a={kind:'z2',n:'Rustige Zwift-rit',at:x.gf?T(17,45):(x.gym?x.gym.at:T(19,45)),min:30};
     else if(x.c==='B')a=x.gf?{kind:'run',n:'Rustige loop in '+S.prof.gf,at:T(19,15),min:30}:{kind:'z2',n:'Zwift duurrit',at:T(19,45),min:40};
     else if(x.c==='H'){if(!swim){swim=1;a={kind:'swim',n:'Zwemmen, 1.500 tot 2.000 meter',at:T(17,30),min:x.gf?40:50}}else if(!intv){intv=1;a={kind:'intv',n:'Zwift intervallen',at:x.gym.at,min:60}}else a={kind:'z2',n:'Zwift duurrit',at:x.gym.at,min:60}}
