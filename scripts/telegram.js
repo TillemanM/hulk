@@ -1,7 +1,7 @@
 // Hulk Telegram-bot: dagplanning om ±20:30, weekvraag op zondag om ±18:30, en verwerkt je berichten.
 // Draait elke 15 minuten via GitHub Actions. Bewaart de weekplanning in een vastgezet bericht in je Telegram-chat.
 const H = require('../planner.js');
-const TOKEN = process.env.TELEGRAM_BOT_TOKEN, CHAT = String(process.env.TELEGRAM_CHAT_ID || ''), MODE = process.env.MODE || 'auto';
+const TOKEN = process.env.TELEGRAM_BOT_TOKEN, CHAT = String(process.env.TELEGRAM_CHAT_ID || '').replace(/[^0-9-]/g, ''), MODE = process.env.MODE || 'auto';
 if (!TOKEN) { console.log('Geen TELEGRAM_BOT_TOKEN ingesteld, niets te doen.'); process.exit(0); }
 const PROF = { ...H.DEF };
 const api = async (m, body) => { const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${m}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }); const j = await r.json(); if (!j.ok) throw new Error(m + ' mislukt: ' + (j.description || r.status)); return j.result; };
